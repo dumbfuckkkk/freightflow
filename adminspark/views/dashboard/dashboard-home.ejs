@@ -1,0 +1,139 @@
+<% if (typeof layout === 'undefined' || layout) { %>
+  <%- include('../layout', { body: templateContent, title: 'Dashboard' }) %>
+<% } else { %>
+
+<div class="dashboard-home">
+  <div class="page-header">
+    <h2>Dashboard</h2>
+    <span class="badge badge-secondary">Welcome, <%= user.email %></span>
+  </div>
+  
+  <!-- Collection Stats Cards -->
+  <div class="stats-grid">
+    <% collectionStats.forEach(stat => { %>
+      <a href="/admin/<%= stat.name %>" class="stat-card">
+        <div class="stat-value"><%= stat.count %></div>
+        <div class="stat-label"><%= stat.label %></div>
+      </a>
+    <% }) %>
+  </div>
+  
+  <!-- Charts Section -->
+  <div class="charts-row">
+    <!-- Bar Chart: Record Counts by Collection -->
+    <div class="chart-container">
+      <h3>Records per Collection</h3>
+      <svg class="bar-chart" viewBox="0 0 400 200" preserveAspectRatio="none">
+        <% 
+          const maxCount = Math.max(...collectionStats.map(s => s.count), 1);
+          const barWidth = Math.min(50, 350 / collectionStats.length);
+          const gap = (350 - (barWidth * collectionStats.length)) / (collectionStats.length + 1);
+        %>
+        <% collectionStats.forEach((stat, i) => { %>
+          <% const height = (stat.count / maxCount) * 160; %>
+          <% const x = gap + (i * (barWidth + gap)); %>
+          <% const y = 180 - height; %>
+          <rect x="<%= x %>" y="<%= y %>" width="<%= barWidth %>" height="<%= height %>" fill="#2563eb" rx="4"></rect>
+          <text x="<%= x + barWidth/2 %>" y="195" text-anchor="middle" font-size="10" fill="#6b7280">
+            <%= stat.label.length > 8 ? stat.label.substring(0,8) + '...' : stat.label %>
+          </text>
+          <text x="<%= x + barWidth/2 %>" y="<%= y - 5 %>" text-anchor="middle" font-size="10" fill="#111827"><%= stat.count %></text>
+        <% }) %>
+      </svg>
+    </div>
+    
+    <!-- Line Chart: Daily Creations -->
+    <div class="chart-container">
+      <h3>Daily Activity (Last 30 Days)</h3>
+      <svg class="line-chart" viewBox="0 0 400 200" preserveAspectRatio="none">
+        <% 
+          const maxDaily = Math.max(...chartData.map(d => d.count), 1);
+          const points = chartData.map((d, i) => {
+            const x = (i / (chartData.length - 1)) * 380;
+            const y = 180 - ((d.count / maxDaily) * 160);
+            return `${x},${y}`;
+          }).join(' ');
+        %>
+        <!-- Area under line -->
+        <polygon points="0,180 <%= points %> 380,180" fill="#2563eb" opacity="0.2"></polygon>
+        <!-- Line -->
+        <polyline points="<%= points %>" fill="none" stroke="#2563eb" stroke-width="2"></polyline>
+        <!-- Dots for peaks -->
+        <% chartData.forEach((d, i) => { %>
+          <% if (d.count > 0 && (i === 0 || d.count >= chartData[i-1]?.count)) { %>
+            <% const x = (i / (chartData.length - 1)) * 380; %>
+            <% const y = 180 - ((d.count / maxDaily) * 160); %>
+            <circle cx="<%= x %>" cy="<%= y %>" r="3" fill="#2563eb"></circle>
+          <% } %>
+        <% }) %>
+      </svg>
+      <div class="chart-labels">
+        <span>30 days ago</span>
+        <span>Today</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Recent Activity -->
+  <div class="activity-section">
+    <h3>Recent Activity</h3>
+    <div class="activity-list">
+      <% if (recentActivity.length === 0) { %>
+        <p class="text-muted">No recent activity</p>
+      <% } else { %>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Collection</th>
+              <th>User</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% recentActivity.forEach(log => { %>
+              <tr>
+                <td><span class="badge badge-<%= log.action === 'create' ? 'success' : log.action === 'update' ? 'warning' : 'danger' %>"><%= log.action %></span></td>
+                <td><%= log.collection || '-' %></td>
+                <td><%= log.user_email || 'System' %></td>
+                <td class="text-muted"><%= new Date(log.timestamp).toLocaleString() %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+  
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <h3>Quick Actions</h3>
+    <div class="action-buttons">
+      <a href="/admin/schema" class="btn btn-outline">Schema Builder</a>
+      <a href="/admin/media" class="btn btn-outline">Media Library</a>
+      <a href="/admin/settings" class="btn btn-outline">Settings</a>
+      <a href="/admin/audit" class="btn btn-outline">Audit Log</a>
+    </div>
+  </div>
+</div>
+
+<style>
+.dashboard-home { max-width: 1200px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.stat-card { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.5rem; text-align: center; text-decoration: none; transition: all 0.2s; }
+.stat-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(37,99,235,0.1); }
+.stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); }
+.stat-label { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem; }
+.charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+.chart-container { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem; }
+.chart-container h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.bar-chart, .line-chart { width: 100%; height: 200px; }
+.chart-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+.activity-section { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1.5rem; }
+.activity-section h3 { font-size: 1rem; margin-bottom: 1rem; }
+.quick-actions { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem; }
+.quick-actions h3 { font-size: 1rem; margin-bottom: 1rem; }
+.action-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+</style>
+
+<% } %>

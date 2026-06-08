@@ -1,0 +1,56 @@
+<div class="page-header">
+  <h2>Audit Log</h2>
+</div>
+
+<!-- Filters -->
+<form class="filters-form" method="GET">
+  <div class="filter-group">
+    <label for="user_id">User</label>
+    <select id="user_id" name="user_id">
+      <option value="">All Users</option>
+      <% for (const u of users) { %>
+        <option value="<%= u.id %>" <%= filters.user_id == u.id ? 'selected' : '' %>><%= u.email %></option>
+      <% } %>
+    </select>
+  </div>
+  
+  <div class="filter-group">
+    <label for="collection">Collection</label>
+    <input type="text" id="collection" name="collection" value="<%= filters.collection || '' %>" placeholder="e.g., products">
+  </div>
+  
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <% if (filters.user_id || filters.collection) { %>
+    <a href="/admin/audit" class="btn btn-outline">Clear</a>
+  <% } %>
+</form>
+
+<!-- Audit Log Table -->
+<div class="table-container">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>User</th>
+        <th>Action</th>
+        <th>Collection</th>
+        <th>Record ID</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% for (const log of logs) { %>
+        <tr>
+          <td><%= log.id %></td>
+          <td><%= log.user_email || 'System' %></td>
+          <td><span class="badge badge-<%= log.action === 'create' ? 'success' : log.action === 'update' ? 'warning' : log.action === 'delete' ? 'danger' : 'secondary' %>"><%= log.action %></span></td>
+          <td><%= log.collection || '-' %></td>
+          <td><%= log.record_id || '-' %></td>
+          <td><%= new Date(log.timestamp).toLocaleString() %></td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/pagination') %>

@@ -1,0 +1,113 @@
+<% if (typeof layout === 'undefined' || layout) { %>
+  <%- include('../layout', { body: templateContent, title: 'Import - ' + label }) %>
+<% } else { %>
+
+<div class="import-page">
+  <div class="page-header">
+    <h2>Import to <%= label %></h2>
+    <a href="/admin/<%= collection %>" class="btn btn-outline">Back to List</a>
+  </div>
+  
+  <div class="import-section">
+    <h3>Upload Data</h3>
+    <p class="text-muted">Import records from a JSON or CSV file.</p>
+    
+    <form id="importForm" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      
+      <div class="form-group">
+        <label for="format">File Format</label>
+        <select id="format" name="format" onchange="showSample()">
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="file">File</label>
+        <input type="file" id="file" name="file" accept=".json,.csv" required />
+      </div>
+      
+      <button type="submit" class="btn btn-primary">Import</button>
+    </form>
+    
+    <div id="sampleSection" style="margin-top: 2rem;">
+      <h4>Expected Format (JSON)</h4>
+      <pre id="jsonSample" class="code-block">[
+  {
+    "field1": "value1",
+    "field2": "value2"
+  }
+]</pre>
+      <pre id="csvSample" class="code-block" style="display:none;">field1,field2
+value1,value2</pre>
+    </div>
+  </div>
+  
+  <div id="resultsSection" style="display:none; margin-top: 2rem;">
+    <h3>Import Results</h3>
+    <div id="resultsContent"></div>
+  </div>
+</div>
+
+<style>
+.import-page { max-width: 700px; }
+.import-section { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.5rem; margin-bottom: 1.5rem; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-weight: 500; margin-bottom: 0.25rem; }
+.form-group select, .form-group input[type="file"] { width: 100%; }
+.code-block { background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-size: 0.875rem; }
+.success { color: #059669; }
+.error { color: #dc2626; }
+.warning { color: #d97706; }
+</style>
+
+<script>
+function showSample() {
+  const format = document.getElementById('format').value;
+  document.getElementById('jsonSample').style.display = format === 'json' ? 'block' : 'none';
+  document.getElementById('csvSample').style.display = format === 'csv' ? 'block' : 'none';
+}
+
+document.getElementById('importForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const formData = new FormData(e.target);
+  
+  try {
+    const res = await fetch('/admin/<%= collection %>/import', {
+      method: 'POST',
+      body: formData
+    });
+    
+    const data = await res.json();
+    
+    const resultsSection = document.getElementById('resultsSection');
+    const resultsContent = document.getElementById('resultsContent');
+    
+    resultsSection.style.display = 'block';
+    
+    if (data.success) {
+      let html = `<p class="success">${data.message}</p>`;
+      
+      if (data.errors && data.errors.length > 0) {
+        html += '<h4>Errors:</h4><ul>';
+        data.errors.forEach(err => {
+          html += `<li class="error">Row ${err.index + 1}: ${err.error || err.errors?.join(', ')}</li>`;
+        });
+        html += '</ul>';
+      }
+      
+      resultsContent.innerHTML = html;
+    } else {
+      resultsContent.innerHTML = `<p class="error">Import failed: ${data.error}</p>`;
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById('resultsContent').innerHTML = '<p class="error">Import failed due to an error</p>';
+    document.getElementById('resultsSection').style.display = 'block';
+  }
+});
+</script>
+
+<% } %>

@@ -1,0 +1,30 @@
+<% if (pagination && pagination.totalPages > 1) { %>
+<nav class="pagination">
+  <span class="pagination-info">
+    Showing <%= ((pagination.page - 1) * pagination.perPage) + 1 %> to 
+    <%= Math.min(pagination.page * pagination.perPage, pagination.total) %> of 
+    <%= pagination.total %> results
+  </span>
+  
+  <div class="pagination-links">
+    <% if (pagination.page > 1) { %>
+      <a href="?page=<%= pagination.page - 1 %><%= typeof search !== 'undefined' && search ? '&search=' + encodeURIComponent(search) : '' %><%= typeof sort !== 'undefined' && sort ? '&sort=' + encodeURIComponent(sort) : '' %>" class="btn btn-outline">Previous</a>
+    <% } %>
+    
+    <% for (let i = 1; i <= pagination.totalPages; i++) { %>
+      <% if (i === 1 || i === pagination.totalPages || (i >= pagination.page - 2 && i <= pagination.page + 2)) { %>
+        <a href="?page=<%= i %><%= typeof search !== 'undefined' && search ? '&search=' + encodeURIComponent(search) : '' %><%= typeof sort !== 'undefined' && sort ? '&sort=' + encodeURIComponent(sort) : '' %>" 
+           class="btn <%= i === pagination.page ? 'btn-primary' : 'btn-outline' %>">
+          <%= i %>
+        </a>
+      <% } else if (i === pagination.page - 3 || i === pagination.page + 3) { %>
+        <span class="pagination-ellipsis">...</span>
+      <% } %>
+    <% } %>
+    
+    <% if (pagination.page < pagination.totalPages) { %>
+      <a href="?page=<%= pagination.page + 1 %><%= typeof search !== 'undefined' && search ? '&search=' + encodeURIComponent(search) : '' %><%= typeof sort !== 'undefined' && sort ? '&sort=' + encodeURIComponent(sort) : '' %>" class="btn btn-outline">Next</a>
+    <% } %>
+  </div>
+</nav>
+<% } %>

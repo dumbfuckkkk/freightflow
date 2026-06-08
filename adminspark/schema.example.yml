@@ -1,0 +1,50 @@
+collections:
+  products:
+    label: "Products"
+    table: "products"
+    primaryKey: "id"
+    list:
+      columns: [name, price, category_id, in_stock, created_at]
+      searchFields: [name, description]
+      defaultSort: "-created_at"
+      perPage: 25
+    form:
+      fields:
+        - name: name
+          type: string
+          required: true
+          maxLength: 100
+        - name: description
+          type: text
+        - name: price
+          type: float
+          min: 0
+        - name: category_id
+          type: relation
+          relation:
+            collection: categories
+            displayField: name
+            foreignKey: category_id
+            targetKey: id
+        - name: in_stock
+          type: boolean
+          default: true
+        - name: image_url
+          type: string
+          inputType: url
+        - name: created_at
+          type: datetime
+          readOnly: true
+          autoSetOnCreate: true
+
+  categories:
+    label: "Categories"
+    table: "categories"
+    primaryKey: "id"
+    list:
+      columns: [name]
+    form:
+      fields:
+        - name: name
+          type: string
+          required: true

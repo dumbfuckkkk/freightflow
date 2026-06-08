@@ -1,0 +1,220 @@
+<% if (typeof layout === 'undefined' || layout) { %>
+  <%- include('../layout', { body: templateContent, title: 'Schema Builder' }) %>
+<% } else { %>
+
+<div class="schema-builder">
+  <div class="page-header">
+    <h2>Visual Schema Builder</h2>
+    <button type="button" class="btn btn-primary" onclick="addCollection()">+ Add Collection</button>
+  </div>
+  
+  <p class="text-muted">Define collections and fields visually. Changes are saved to the database and override schema.yml.</p>
+  
+  <!-- Collections List -->
+  <div id="collectionsList">
+    <% Object.keys(collections).forEach((name, index) => { %>
+      <div class="collection-card" data-name="<%= name %>">
+        <div class="collection-header">
+          <h3><%= collections[name].label || name %></h3>
+          <span class="badge badge-secondary"><code><%= name %></code></span>
+          <div class="collection-actions">
+            <button type="button" class="btn btn-sm btn-outline" onclick="editCollection('<%= name %>')">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteCollection('<%= name %>')">Delete</button>
+          </div>
+        </div>
+        <div class="fields-list">
+          <% if (collections[name].form?.fields) { %>
+            <% collections[name].form.fields.forEach(field => { %>
+              <div class="field-item">
+                <span class="field-name"><%= field.name %></span>
+                <span class="field-type badge badge-info"><%= field.type %></span>
+                <% if (field.required) { %><span class="badge badge-warning">required</span><% } %>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<!-- Collection Modal -->
+<div id="collectionModal" class="modal" style="display:none;">
+  <div class="modal-content modal-large">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add Collection</h3>
+      <button type="button" class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="collectionForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        
+        <div class="form-group">
+          <label for="collName">Collection Name (internal)</label>
+          <input type="text" id="collName" name="name" required pattern="[a-z][a-z0-9_]*" placeholder="products" />
+          <small class="text-muted">Lowercase letters, numbers, underscores only. Must start with a letter.</small>
+        </div>
+        
+        <div class="form-group">
+          <label for="collLabel">Display Label</label>
+          <input type="text" id="collLabel" name="label" placeholder="Products" />
+        </div>
+        
+        <div class="form-group">
+          <label for="collTable">Database Table Name</label>
+          <input type="text" id="collTable" name="table" placeholder="products" />
+        </div>
+        
+        <div class="form-group">
+          <label>Fields</label>
+          <div id="fieldsContainer"></div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addField()">+ Add Field</button>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Collection</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+.schema-builder { max-width: 1000px; }
+.collection-card { background: white; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; }
+.collection-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.collection-header h3 { margin: 0; }
+.collection-actions { margin-left: auto; display: flex; gap: 0.5rem; }
+.fields-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.field-item { background: #f3f4f6; padding: 0.25rem 0.75rem; border-radius: 0.25rem; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem; }
+.modal-large { max-width: 700px; }
+#fieldsContainer { min-height: 100px; border: 1px dashed var(--border); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 0.25rem; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; padding: 0.5rem; background: #f9fafb; border-radius: 0.25rem; }
+.field-row input, .field-row select { padding: 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; width: 100%; }
+.form-actions { margin-top: 1.5rem; display: flex; gap: 0.5rem; }
+</style>
+
+<script>
+let editingCollection = null;
+let fieldCounter = 0;
+
+const FIELD_TYPES = ['string', 'number', 'boolean', 'text', 'date', 'datetime', 'email', 'url', 'phone', 'json', 'markdown', 'color', 'encrypted', 'file', 'select', 'reference'];
+
+function openModal(collection = null) {
+  document.getElementById('collectionModal').style.display = 'flex';
+  editingCollection = collection;
+  
+  if (collection) {
+    document.getElementById('modalTitle').textContent = 'Edit Collection';
+    document.getElementById('collName').value = collection.name;
+    document.getElementById('collLabel').value = collection.label || '';
+    document.getElementById('collTable').value = collection.table || collection.name;
+    
+    document.getElementById('fieldsContainer').innerHTML = '';
+    if (collection.form?.fields) {
+      collection.form.fields.forEach(f => addFieldToDOM(f));
+    }
+  } else {
+    document.getElementById('modalTitle').textContent = 'Add Collection';
+    document.getElementById('collectionForm').reset();
+    document.getElementById('fieldsContainer').innerHTML = '';
+    fieldCounter = 0;
+  }
+}
+
+function closeModal() {
+  document.getElementById('collectionModal').style.display = 'none';
+}
+
+function addField() {
+  const field = { name: '', type: 'string', required: false };
+  addFieldToDOM(field);
+}
+
+function addFieldToDOM(field) {
+  const id = fieldCounter++;
+  const container = document.getElementById('fieldsContainer');
+  const row = document.createElement('div');
+  row.className = 'field-row';
+  row.innerHTML = `
+    <input type="text" name="field_name_${id}" value="${field.name || ''}" placeholder="Field name" required pattern="[a-z][a-z0-9_]*" />
+    <select name="field_type_${id}">
+      ${FIELD_TYPES.map(t => `<option value="${t}" ${field.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+    </select>
+    <label><input type="checkbox" name="field_required_${id}" ${field.required ? 'checked' : ''} /> Required</label>
+    <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.field-row').remove()">Remove</button>
+  `;
+  container.appendChild(row);
+}
+
+function addCollection() {
+  openModal(null);
+}
+
+function editCollection(name) {
+  const coll = collections[name];
+  openModal({ ...coll, name });
+}
+
+async function deleteCollection(name) {
+  if (!confirm('Are you sure you want to delete this collection definition? This does not delete the actual database table.')) return;
+  
+  // For now, just alert - full implementation would update schema config
+  alert('Collection deletion from visual builder requires saving the full schema. Use the Save button after making changes.');
+}
+
+document.getElementById('collectionForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const formData = new FormData(e.target);
+  const fields = [];
+  
+  // Collect all fields
+  for (let i = 0; i < fieldCounter; i++) {
+    const name = formData.get(`field_name_${i}`);
+    if (name) {
+      fields.push({
+        name,
+        type: formData.get(`field_type_${i}`),
+        required: formData.get(`field_required_${i}`) === 'on'
+      });
+    }
+  }
+  
+  const config = {
+    [formData.get('name')]: {
+      label: formData.get('label') || formData.get('name'),
+      table: formData.get('table') || formData.get('name'),
+      form: { fields },
+      list: { 
+        perPage: 20,
+        searchFields: fields.filter(f => f.type === 'string').map(f => f.name)
+      }
+    }
+  };
+  
+  try {
+    const res = await fetch('/admin/schema', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ config })
+    });
+    
+    if (res.ok) {
+      alert('Schema saved! Reload the page to see changes.');
+      closeModal();
+    } else {
+      alert('Failed to save schema');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error saving schema');
+  }
+});
+
+// Expose collections to global scope for JS access
+const collections = <%- JSON.stringify(collections) %>;
+</script>
+
+<% } %>
