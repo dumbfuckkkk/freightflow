@@ -1,0 +1,44 @@
+<aside class="admin-sidebar">
+  <nav class="sidebar-nav">
+    <ul>
+      <% 
+      const collections = typeof collections !== 'undefined' ? collections : {};
+      const userRole = user.role_name;
+      
+      for (const [name, config] of Object.entries(collections)) {
+        // Check if user has read permission for this collection
+        let canAccess = false;
+        if (user.permissions && user.permissions['*'] && user.permissions['*'].includes('read')) {
+          canAccess = true;
+        } else if (user.permissions && user.permissions[name] && user.permissions[name].includes('read')) {
+          canAccess = true;
+        }
+        
+        if (canAccess) {
+      %>
+        <li>
+          <a href="/admin/<%= name %>" class="<%= typeof collectionName !== 'undefined' && collectionName === name ? 'active' : '' %>">
+            <%= config.label || name %>
+          </a>
+        </li>
+      <% 
+        }
+      } 
+      %>
+      
+      <% if (userRole === 'admin') { %>
+        <li class="divider"></li>
+        <li>
+          <a href="/admin/users" class="<%= typeof currentPage !== 'undefined' && currentPage === 'users' ? 'active' : '' %>">
+            Users
+          </a>
+        </li>
+        <li>
+          <a href="/admin/audit" class="<%= typeof currentPage !== 'undefined' && currentPage === 'audit' ? 'active' : '' %>">
+            Audit Log
+          </a>
+        </li>
+      <% } %>
+    </ul>
+  </nav>
+</aside>

@@ -1,0 +1,60 @@
+<div class="page-header">
+  <h2><%= action === 'create' ? 'Create User' : 'Edit User' %></h2>
+  <a href="/admin/users" class="btn btn-outline">Cancel</a>
+</div>
+
+<% if (errors && errors.length > 0) { %>
+  <div class="alert alert-error">
+    <ul>
+      <% for (const err of errors) { %>
+        <li><%= err %></li>
+      <% } %>
+    </ul>
+  </div>
+<% } %>
+
+<form method="POST" class="form-vertical">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  
+  <div class="form-group">
+    <label for="email">Email</label>
+    <input 
+      type="email" 
+      id="email" 
+      name="email" 
+      value="<%= user.email || '' %>"
+      required
+    >
+  </div>
+  
+  <div class="form-group">
+    <label for="password">
+      Password 
+      <%= action === 'edit' ? '(leave blank to keep current)' : '' %>
+    </label>
+    <input 
+      type="password" 
+      id="password" 
+      name="password"
+      <%= action === 'create' ? 'required' : '' %>
+    >
+  </div>
+  
+  <div class="form-group">
+    <label for="role_id">Role</label>
+    <select id="role_id" name="role_id">
+      <% for (const role of roles) { %>
+        <option value="<%= role.id %>" <%= user.role_id === role.id ? 'selected' : '' %>>
+          <%= role.name %>
+        </option>
+      <% } %>
+    </select>
+  </div>
+  
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">
+      <%= action === 'create' ? 'Create User' : 'Save Changes' %>
+    </button>
+    <a href="/admin/users" class="btn btn-outline">Cancel</a>
+  </div>
+</form>

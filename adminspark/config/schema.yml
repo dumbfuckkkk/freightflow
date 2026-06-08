@@ -1,0 +1,109 @@
+# AdminSpark Schema Configuration
+# Define your collections and their fields here
+
+products:
+  label: Products
+  table: products
+  primaryKey: id
+  form:
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: description
+        type: text
+      - name: price
+        type: number
+        required: true
+      - name: sku
+        type: string
+      - name: category
+        type: select
+        options:
+          - Electronics
+          - Clothing
+          - Home & Garden
+          - Sports
+      - name: image
+        type: file
+      - name: active
+        type: boolean
+        default: true
+      - name: created_at
+        type: datetime
+        readOnly: true
+        autoSetOnCreate: true
+  list:
+    perPage: 20
+    searchFields:
+      - name
+      - sku
+    columns:
+      - name
+      - price
+      - category
+      - active
+
+categories:
+  label: Categories
+  table: categories
+  primaryKey: id
+  form:
+    fields:
+      - name: name
+        type: string
+        required: true
+      - name: slug
+        type: string
+      - name: parent_id
+        type: number
+      - name: description
+        type: markdown
+  list:
+    perPage: 20
+    searchFields:
+      - name
+    columns:
+      - name
+      - slug
+
+customers:
+  label: Customers
+  table: customers
+  primaryKey: id
+  form:
+    fields:
+      - name: email
+        type: email
+        required: true
+      - name: name
+        type: string
+        required: true
+      - name: phone
+        type: phone
+      - name: address
+        type: text
+      - name: notes
+        type: markdown
+      - name: secret_key
+        type: encrypted
+      - name: website
+        type: url
+      - name: avatar_color
+        type: color
+        default: "#2563eb"
+      - name: metadata
+        type: json
+      - name: created_at
+        type: datetime
+        readOnly: true
+        autoSetOnCreate: true
+  list:
+    perPage: 20
+    searchFields:
+      - name
+      - email
+    columns:
+      - name
+      - email
+      - phone

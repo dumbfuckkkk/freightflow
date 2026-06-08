@@ -1,0 +1,29 @@
+<header class="admin-header">
+  <div class="header-left">
+    <h1 class="logo">AdminSpark</h1>
+  </div>
+  <div class="header-right">
+    <span class="user-info">
+      <%= user.email %> 
+      <span class="badge"><%= user.role_name %></span>
+    </span>
+    <button id="logoutBtn" class="btn btn-outline">Logout</button>
+  </div>
+</header>
+
+<script>
+document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+  const confirm = window.confirm('Are you sure you want to logout?');
+  if (!confirm) return;
+  
+  try {
+    const res = await fetch('/api/auth/logout', { method: 'POST' });
+    const data = await res.json();
+    if (data.redirect) {
+      window.location.href = data.redirect;
+    }
+  } catch (err) {
+    console.error('Logout failed:', err);
+  }
+});
+</script>

@@ -1,0 +1,181 @@
+<div class="page-header">
+  <h2>
+    <%= action === 'create' ? 'Create New ' + collection.label : 'Edit ' + collection.label %>
+  </h2>
+  <a href="/admin/<%= collectionName %>" class="btn btn-outline">Cancel</a>
+</div>
+
+<% if (errors && errors.length > 0) { %>
+  <div class="alert alert-error">
+    <ul>
+      <% for (const err of errors) { %>
+        <li><%= err %></li>
+      <% } %>
+    </ul>
+  </div>
+<% } %>
+
+<form method="POST" enctype="multipart/form-data" class="form-vertical">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  
+  <% for (const field of collection.form?.fields || []) { %>
+    <div class="form-group">
+      <label for="<%= field.name %>">
+        <%= field.label || field.name %>
+        <% if (field.required) { %><span class="required">*</span><% } %>
+      </label>
+      
+      <% 
+      let value = typeof data[field.name] !== 'undefined' ? data[field.name] : (field.default || '');
+      if (value === null) value = '';
+      %>
+      
+      <% if (field.type === 'text') { %>
+        <textarea 
+          id="<%= field.name %>" 
+          name="<%= field.name %>" 
+          rows="4"
+          <%= field.maxLength ? 'maxlength="' + field.maxLength + '"' : '' %>
+          <%= field.required ? 'required' : '' %>
+        ><%= value %></textarea>
+      
+      <% } else if (field.type === 'boolean') { %>
+        <label class="checkbox-label">
+          <input 
+            type="checkbox" 
+            id="<%= field.name %>" 
+            name="<%= field.name %>"
+            <%= value ? 'checked' : '' %>
+          >
+          <span><%= field.label || field.name %></span>
+        </label>
+      
+      <% } else if (field.type === 'select') { %>
+        <select 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          <%= field.required ? 'required' : '' %>
+        >
+          <option value="">Select...</option>
+          <% for (const opt of field.options || []) { %>
+            <option value="<%= opt.value || opt %>" <%= value === (opt.value || opt) ? 'selected' : '' %>>
+              <%= opt.label || opt %>
+            </option>
+          <% } %>
+        </select>
+      
+      <% } else if (field.type === 'relation') { %>
+        <select 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          <%= field.required ? 'required' : '' %>
+        >
+          <option value="">Select...</option>
+          <% for (const opt of relationOptions[field.name] || []) { %>
+            <option value="<%= opt.value %>" <%= String(value) === String(opt.value) ? 'selected' : '' %>>
+              <%= opt.label %>
+            </option>
+          <% } %>
+        </select>
+      
+      <% } else if (field.type === 'file') { %>
+        <input 
+          type="file" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          accept="<%= field.accept || '*' %>"
+        >
+        <% if (value && !data[field.name + '_path']) { %>
+          <p class="file-current">Current: <a href="<%= value %>" target="_blank"><%= value %></a></p>
+        <% } %>
+      
+      <% } else if (field.type === 'date') { %>
+        <input 
+          type="date" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value ? new Date(value).toISOString().split('T')[0] : '' %>"
+          <%= field.required ? 'required' : '' %>
+        >
+      
+      <% } else if (field.type === 'datetime') { %>
+        <input 
+          type="datetime-local" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value ? new Date(value).toISOString().slice(0, 16) : '' %>"
+          <%= field.readOnly ? 'readonly' : '' %>
+          <%= field.required && !field.readOnly ? 'required' : '' %>
+        >
+      
+      <% } else if (field.inputType === 'url') { %>
+        <input 
+          type="url" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value %>"
+          <%= field.required ? 'required' : '' %>
+        >
+        <% if (value) { %>
+          <img src="<%= value %>" alt="" class="image-preview" onerror="this.style.display='none'">
+        <% } %>
+      
+      <% } else if (field.inputType === 'email') { %>
+        <input 
+          type="email" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value %>"
+          <%= field.required ? 'required' : '' %>
+        >
+      
+      <% } else if (field.type === 'integer') { %>
+        <input 
+          type="number" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value %>"
+          step="1"
+          <%= field.min !== undefined ? 'min="' + field.min + '"' : '' %>
+          <%= field.max !== undefined ? 'max="' + field.max + '"' : '' %>
+          <%= field.required ? 'required' : '' %>
+        >
+      
+      <% } else if (field.type === 'float') { %>
+        <input 
+          type="number" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value %>"
+          step="any"
+          <%= field.min !== undefined ? 'min="' + field.min + '"' : '' %>
+          <%= field.max !== undefined ? 'max="' + field.max + '"' : '' %>
+          <%= field.required ? 'required' : '' %>
+        >
+      
+      <% } else { %>
+        <!-- Default to string -->
+        <input 
+          type="text" 
+          id="<%= field.name %>" 
+          name="<%= field.name %>"
+          value="<%= value %>"
+          <%= field.maxLength ? 'maxlength="' + field.maxLength + '"' : '' %>
+          <%= field.required ? 'required' : '' %>
+          <%= field.readOnly ? 'readonly' : '' %>
+        >
+      <% } %>
+      
+      <% if (field.help) { %>
+        <small class="form-help"><%= field.help %></small>
+      <% } %>
+    </div>
+  <% } %>
+  
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">
+      <%= action === 'create' ? 'Create' : 'Save Changes' %>
+    </button>
+    <a href="/admin/<%= collectionName %>" class="btn btn-outline">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - AdminSpark</title>
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="login-page">
+  <div class="login-container">
+    <div class="login-box">
+      <h1 class="login-title">AdminSpark</h1>
+      <p class="login-subtitle">Sign in to your account</p>
+      
+      <% if (error) { %>
+        <div class="alert alert-error"><%= error %></div>
+      <% } %>
+      
+      <form id="loginForm" method="POST" action="/api/auth/login">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required autofocus>
+        </div>
+        
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+      
+      <p class="login-note">Default: admin@adminspark.local / admin</p>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const form = e.target;
+      const formData = new FormData(form);
+      
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: formData.get('email'),
+            password: formData.get('password')
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.redirect) {
+          window.location.href = data.redirect;
+        } else if (data.error) {
+          const errorDiv = document.querySelector('.alert-error') || document.createElement('div');
+          errorDiv.className = 'alert alert-error';
+          errorDiv.textContent = data.error;
+          
+          if (!document.querySelector('.alert-error')) {
+            form.insertBefore(errorDiv, form.firstChild);
+          }
+        }
+      } catch (err) {
+        console.error('Login failed:', err);
+      }
+    });
+  </script>
+</body>
+</html>

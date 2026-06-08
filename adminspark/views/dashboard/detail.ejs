@@ -1,0 +1,51 @@
+<div class="page-header">
+  <h2><%= collection.label %> Details</h2>
+  <div class="header-actions">
+    <% if (canUpdate) { %>
+      <a href="/admin/<%= collectionName %>/<%= data[collection.primaryKey || 'id'] %>/edit" class="btn btn-primary">Edit</a>
+    <% } %>
+    <a href="/admin/<%= collectionName %>" class="btn btn-outline">Back to List</a>
+  </div>
+</div>
+
+<div class="detail-view">
+  <% for (const field of collection.form?.fields || []) { %>
+    <% 
+    let value = data[field.name];
+    if (value === null || value === undefined) value = '<span class="text-muted">—</span>';
+    
+    // Handle relation display
+    if (field.type === 'relation' && data[field.name + '_display']) {
+      value = data[field.name + '_display'];
+    }
+    
+    // Handle boolean
+    if (field.type === 'boolean') {
+      value = value ? '<span class="badge badge-success">Yes</span>' : '<span class="badge badge-secondary">No</span>';
+    }
+    
+    // Handle file type
+    if (field.type === 'file' && value && typeof value === 'string') {
+      value = '<a href="' + value + '" target="_blank">' + value + '</a>';
+    }
+    
+    // Handle image preview
+    if (field.inputType === 'url' && value && typeof value === 'string' && value.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
+      value = '<img src="' + value + '" alt="" class="image-preview-large"><br>' + value;
+    }
+    %>
+    <div class="detail-row">
+      <label><%= field.label || field.name %></label>
+      <div class="detail-value"><%- value %></div>
+    </div>
+  <% } %>
+</div>
+
+<% if (canDelete) { %>
+  <div class="detail-actions">
+    <form method="POST" action="/admin/<%= collectionName %>/<%= data[collection.primaryKey || 'id'] %>/delete" onsubmit="return confirm('Are you sure you want to delete this record?');">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+<% } %>
